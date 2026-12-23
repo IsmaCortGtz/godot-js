@@ -17,7 +17,7 @@ Write complete games in **JavaScript** (`.js`, `.mjs`, `.jsc`) and **TypeScript*
 
 ```text
 GodotJS/
-├── godot/          # Git submodule: Godot 3.x engine + QuickJS module (branch: 3.x-js)
+├── godot/          # Git submodule: Godot 3.x engine + QuickJS module (branch: 3.x)
 ├── docs/           # Complete English documentation & JS API reference
 ├── basic-demo/     # "Star Collector" playable demo (100% JS + TS, zero GDScript)
 ├── .gitmodules
@@ -36,9 +36,9 @@ git clone --recurse-submodules <this-repo-url>
 cd GodotJS
 ```
 
-> **Note for contributors / forks:** The `godot/` submodule is currently configured with the upstream Godot URL and checked out on branch `3.x-js`. When you publish your own Godot fork on GitHub, point the submodule to it:
+> **Note for contributors / forks:** The `godot/` submodule points to [`IsmaCortGtz/godot-js`](https://github.com/IsmaCortGtz/godot-js) on branch `3.x`. To use your own fork:
 > ```bash
-> git submodule set-url godot git@github.com:<your-user>/godot.git
+> git submodule set-url godot git@github.com:<your-user>/godot-js.git
 > git submodule sync
 > ```
 

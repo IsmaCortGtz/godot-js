@@ -21,7 +21,7 @@ For general Godot 3.x X11 build dependencies, see the official [Godot 3.6 Compil
 
 ## Submodule Workflow
 
-The Godot engine source (with `modules/javascript/` and `thirdparty/quickjs/`) lives in the `godot/` Git submodule on branch `3.x-js`.
+The Godot engine source (with `modules/javascript/` and `thirdparty/quickjs/`) lives in the `godot/` Git submodule on branch `3.x` ([`IsmaCortGtz/godot-js`](https://github.com/IsmaCortGtz/godot-js)).
 
 ### Cloning
 
@@ -36,18 +36,18 @@ If you already cloned without `--recurse-submodules`:
 git submodule update --init --recursive
 ```
 
-### Pointing the Submodule to Your Fork
+### Pointing the Submodule to Your Own Fork
 
-By default `.gitmodules` points to the upstream Godot remote URL on branch `3.x-js`. Once you create your own fork on GitHub:
+By default `.gitmodules` points to `git@github.com:IsmaCortGtz/godot-js.git` on branch `3.x`. To use your own fork on GitHub:
 
 ```bash
-git submodule set-url godot git@github.com:<your-user>/godot.git
+git submodule set-url godot git@github.com:<your-user>/godot-js.git
 git submodule sync
 ```
 
 ### Committing Engine Changes vs. Root Changes
 
-- Engine/module changes belong inside `godot/` (commit on branch `3.x-js`).
+- Engine/module changes belong inside `godot/` (commit on branch `3.x`).
 - Docs, demos, and examples belong in the root `GodotJS` repository.
 - After committing in `godot/`, update the submodule pointer in the root repo:
 
