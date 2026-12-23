@@ -32,8 +32,8 @@ Additional example projects can be added directly at the repository root alongsi
 ### 1. Clone with Submodules
 
 ```bash
-git clone --recurse-submodules <this-repo-url>
-cd GodotJS
+git clone --recurse-submodules git@github.com:IsmaCortGtz/godot-js.git
+cd godot-js
 ```
 
 > **Note for contributors / forks:** The `godot-js-engine/` submodule points to [`IsmaCortGtz/godot-js-engine`](https://github.com/IsmaCortGtz/godot-js-engine) on branch `3.x`. To use your own fork:

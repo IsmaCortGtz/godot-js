@@ -26,8 +26,8 @@ The Godot engine source (with `modules/javascript/` and `thirdparty/quickjs/`) l
 ### Cloning
 
 ```bash
-git clone --recurse-submodules <your-godotjs-repo-url>
-cd GodotJS
+git clone --recurse-submodules git@github.com:IsmaCortGtz/godot-js.git
+cd godot-js
 ```
 
 If you already cloned without `--recurse-submodules`:
