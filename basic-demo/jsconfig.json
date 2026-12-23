@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ES2020",
+    "checkJs": false,
+    "allowJs": true,
+    "skipLibCheck": true
+  },
+  "include": ["**/*.js", "**/*.mjs", "godot.d.ts"]
+}

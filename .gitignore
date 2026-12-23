@@ -1,0 +1,18 @@
+# Godot cache & exported builds in demos/examples
+**/.import/
+**/build/
+*.x86_64
+*.pck
+*.exe
+*.app
+*.dmg
+*.apk
+*.aab
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/.ropeproject
