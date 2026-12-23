@@ -17,7 +17,7 @@ Write complete games in **JavaScript** (`.js`, `.mjs`, `.jsc`) and **TypeScript*
 
 ```text
 GodotJS/
-├── godot/          # Git submodule: Godot 3.x engine + QuickJS module (branch: 3.x)
+├── godot-js-engine/  # Git submodule: Godot 3.x engine + QuickJS module (branch: 3.x)
 ├── docs/           # Complete English documentation & JS API reference
 ├── basic-demo/     # "Star Collector" playable demo (100% JS + TS, zero GDScript)
 ├── .gitmodules
@@ -36,16 +36,16 @@ git clone --recurse-submodules <this-repo-url>
 cd GodotJS
 ```
 
-> **Note for contributors / forks:** The `godot/` submodule points to [`IsmaCortGtz/godot-js`](https://github.com/IsmaCortGtz/godot-js) on branch `3.x`. To use your own fork:
+> **Note for contributors / forks:** The `godot-js-engine/` submodule points to [`IsmaCortGtz/godot-js-engine`](https://github.com/IsmaCortGtz/godot-js-engine) on branch `3.x`. To use your own fork:
 > ```bash
-> git submodule set-url godot git@github.com:<your-user>/godot-js.git
+> git submodule set-url godot-js-engine git@github.com:<your-user>/godot-js-engine.git
 > git submodule sync
 > ```
 
 ### 2. Build the Editor and Linux Export Templates
 
 ```bash
-cd godot
+cd godot-js-engine
 
 # Editor (outputs bin/godot.x11.opt.tools.64)
 scons platform=x11 target=release_debug tools=yes debug_symbols=no linker=gold -j4
@@ -72,10 +72,10 @@ See [Installation and Building](docs/getting-started/installation-and-building.m
 
 ```bash
 # Open in the Godot Editor
-./godot/bin/godot.x11.opt.tools.64 -e --path basic-demo
+./godot-js-engine/bin/godot.x11.opt.tools.64 -e --path basic-demo
 
 # Run directly
-./godot/bin/godot.x11.opt.tools.64 --path basic-demo
+./godot-js-engine/bin/godot.x11.opt.tools.64 --path basic-demo
 ```
 
 See [basic-demo/README.md](basic-demo/README.md) for controls, script overview, and export commands.

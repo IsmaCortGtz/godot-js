@@ -21,7 +21,7 @@ For general Godot 3.x X11 build dependencies, see the official [Godot 3.6 Compil
 
 ## Submodule Workflow
 
-The Godot engine source (with `modules/javascript/` and `thirdparty/quickjs/`) lives in the `godot/` Git submodule on branch `3.x` ([`IsmaCortGtz/godot-js`](https://github.com/IsmaCortGtz/godot-js)).
+The Godot engine source (with `modules/javascript/` and `thirdparty/quickjs/`) lives in the `godot-js-engine/` Git submodule on branch `3.x` ([`IsmaCortGtz/godot-js-engine`](https://github.com/IsmaCortGtz/godot-js-engine)).
 
 ### Cloning
 
@@ -38,22 +38,22 @@ git submodule update --init --recursive
 
 ### Pointing the Submodule to Your Own Fork
 
-By default `.gitmodules` points to `git@github.com:IsmaCortGtz/godot-js.git` on branch `3.x`. To use your own fork on GitHub:
+By default `.gitmodules` points to `git@github.com:IsmaCortGtz/godot-js-engine.git` on branch `3.x`. To use your own fork on GitHub:
 
 ```bash
-git submodule set-url godot git@github.com:<your-user>/godot-js.git
+git submodule set-url godot-js-engine git@github.com:<your-user>/godot-js-engine.git
 git submodule sync
 ```
 
 ### Committing Engine Changes vs. Root Changes
 
-- Engine/module changes belong inside `godot/` (commit on branch `3.x`).
+- Engine/module changes belong inside `godot-js-engine/` (commit on branch `3.x`).
 - Docs, demos, and examples belong in the root `GodotJS` repository.
-- After committing in `godot/`, update the submodule pointer in the root repo:
+- After committing in `godot-js-engine/`, update the submodule pointer in the root repo:
 
 ```bash
-git add godot
-git commit -m "Update godot submodule"
+git add godot-js-engine
+git commit -m "Update godot-js-engine submodule"
 ```
 
 ---
@@ -61,11 +61,11 @@ git commit -m "Update godot submodule"
 ## Building the Editor (Linux x86_64)
 
 ```bash
-cd godot
+cd godot-js-engine
 scons platform=x11 target=release_debug tools=yes debug_symbols=no linker=gold -j4
 ```
 
-Output binary: `godot/bin/godot.x11.opt.tools.64`
+Output binary: `godot-js-engine/bin/godot.x11.opt.tools.64`
 
 ---
 
@@ -74,7 +74,7 @@ Output binary: `godot/bin/godot.x11.opt.tools.64`
 Export templates compile the QuickJS runtime and `TSTranspiler` **without** editor plugins, keeping binaries lean:
 
 ```bash
-cd godot
+cd godot-js-engine
 
 # Debug export template
 scons platform=x11 target=release_debug tools=no debug_symbols=no linker=gold -j4
@@ -84,8 +84,8 @@ scons platform=x11 target=release tools=no debug_symbols=no linker=gold -j4
 ```
 
 Output binaries:
-- `godot/bin/godot.x11.opt.debug.64`
-- `godot/bin/godot.x11.opt.64`
+- `godot-js-engine/bin/godot.x11.opt.debug.64`
+- `godot-js-engine/bin/godot.x11.opt.64`
 
 ### Installing Templates for the Editor
 
@@ -105,14 +105,14 @@ chmod +x ~/.local/share/godot/templates/3.7.dev/linux_x11_64_*
 Verify the QuickJS runtime, bindings, TypeScript transpiler, ES modules, timers, signals, and GDScript interop with:
 
 ```bash
-./godot/bin/godot.x11.opt.tools.64 --no-window --audio-driver Dummy --path godot/modules/javascript/tests
+./godot-js-engine/bin/godot.x11.opt.tools.64 --no-window --audio-driver Dummy --path godot-js-engine/modules/javascript/tests
 ```
 
 You can also run the exact same suite against the compiled export templates:
 
 ```bash
-./godot/bin/godot.x11.opt.debug.64 --no-window --audio-driver Dummy --path godot/modules/javascript/tests
-./godot/bin/godot.x11.opt.64 --no-window --audio-driver Dummy --path godot/modules/javascript/tests
+./godot-js-engine/bin/godot.x11.opt.debug.64 --no-window --audio-driver Dummy --path godot-js-engine/modules/javascript/tests
+./godot-js-engine/bin/godot.x11.opt.64 --no-window --audio-driver Dummy --path godot-js-engine/modules/javascript/tests
 ```
 
 Expected output:
@@ -121,7 +121,7 @@ Expected output:
 === Suite Finished: 64 passed, 0 failed ===
 ```
 
-*(Generated test artifacts such as `generated_godot.d.ts` and `.import/` are gitignored inside `godot/modules/javascript/tests/`.)*
+*(Generated test artifacts such as `generated_godot.d.ts` and `.import/` are gitignored inside `godot-js-engine/modules/javascript/tests/`.)*
 
 ---
 

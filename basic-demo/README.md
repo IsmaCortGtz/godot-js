@@ -24,10 +24,10 @@ From the `GodotJS/` repository root:
 
 ```bash
 # Open in the GodotJS Editor
-./godot/bin/godot.x11.opt.tools.64 -e --path basic-demo
+./godot-js-engine/bin/godot.x11.opt.tools.64 -e --path basic-demo
 
 # Play directly
-./godot/bin/godot.x11.opt.tools.64 --path basic-demo
+./godot-js-engine/bin/godot.x11.opt.tools.64 --path basic-demo
 ```
 
 ## Exporting Standalone Linux Binaries
@@ -38,10 +38,10 @@ Make sure the Linux export templates are installed (see [Installation and Buildi
 mkdir -p basic-demo/build
 
 # Debug build
-./godot/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export-debug "Linux/X11" basic-demo/build/star_collector_debug.x86_64
+./godot-js-engine/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export-debug "Linux/X11" basic-demo/build/star_collector_debug.x86_64
 
 # Release build
-./godot/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export "Linux/X11" basic-demo/build/star_collector.x86_64
+./godot-js-engine/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export "Linux/X11" basic-demo/build/star_collector.x86_64
 
 # Run the exported game
 ./basic-demo/build/star_collector.x86_64

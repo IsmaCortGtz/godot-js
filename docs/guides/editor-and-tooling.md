@@ -65,10 +65,10 @@ Neither file is needed by Godot at runtime — they exist purely for **external 
 
 ```bash
 # Debug export
-./godot/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export-debug "Linux/X11" basic-demo/build/star_collector_debug.x86_64
+./godot-js-engine/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export-debug "Linux/X11" basic-demo/build/star_collector_debug.x86_64
 
 # Release export
-./godot/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export "Linux/X11" basic-demo/build/star_collector.x86_64
+./godot-js-engine/bin/godot.x11.opt.tools.64 --no-window --path basic-demo --export "Linux/X11" basic-demo/build/star_collector.x86_64
 ```
 
 Make sure to add `*.d.ts,tsconfig.json,jsconfig.json,build/*` to **Exclude Filter** in your export preset (already configured in `basic-demo/export_presets.cfg`).

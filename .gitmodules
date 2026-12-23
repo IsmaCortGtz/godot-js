@@ -1,4 +1,4 @@
 [submodule "godot"]
-	path = godot
-	url = git@github.com:IsmaCortGtz/godot-js.git
+	path = godot-js-engine
+	url = git@github.com:IsmaCortGtz/godot-js-engine.git
 	branch = 3.x
