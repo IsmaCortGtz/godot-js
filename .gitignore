@@ -9,6 +9,11 @@
 *.apk
 *.aab
 
+# VitePress human documentation build & dependencies
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+
 # OS & IDE files
 .DS_Store
 Thumbs.db

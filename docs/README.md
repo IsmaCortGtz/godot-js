@@ -33,4 +33,4 @@ For underlying engine concepts, node behavior, physics, rendering, and class det
 
 ## Example Projects
 
-- [`basic-demo/`](../basic-demo/README.md) — **Star Collector**, a complete playable 2D game written 100% in JavaScript and TypeScript.
+- [`basic-demo/`](https://github.com/IsmaCortGtz/godot-js/tree/main/basic-demo) — **Star Collector**, a complete playable 2D game written 100% in JavaScript and TypeScript.

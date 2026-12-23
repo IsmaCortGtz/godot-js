@@ -1,27 +1,43 @@
-# GodotJS
+<p align="center">
+  <img src="docs/public/logo.svg" width="140" alt="GodotJS Logo" />
+</p>
 
-**JavaScript and TypeScript scripting for Godot 3.x (`3.7.dev`), powered by [QuickJS-ng](https://github.com/quickjs-ng/quickjs) (v0.18.0).**
+<h1 align="center">GodotJS</h1>
 
-Write complete games in **JavaScript** (`.js`, `.mjs`, `.jsc`) and **TypeScript** (`.ts`, `.mts`) with **zero npm dependencies**, **no Node.js**, and **no external bundler** — in both the Godot Editor and exported Linux binaries.
+<p align="center">
+  <strong>JavaScript and TypeScript scripting for Godot 3.x, powered by <a href="https://github.com/quickjs-ng/quickjs">QuickJS-ng</a>.</strong><br/>
+  Zero npm. Zero bundlers. 100% GDScript replacement in both the editor and exported builds.
+</p>
 
-## Key Features
+<p align="center">
+  <a href="https://github.com/IsmaCortGtz/godot-js-engine"><img src="https://img.shields.io/badge/Godot-3.x%20(3.7.dev)-478CBF?logo=godotengine&logoColor=white" alt="Godot 3.x" /></a>
+  <a href="https://github.com/quickjs-ng/quickjs"><img src="https://img.shields.io/badge/QuickJS--ng-v0.18.0-F7DF1E?logo=javascript&logoColor=1E293B" alt="QuickJS-ng v0.18.0" /></a>
+  <a href="docs/getting-started/quickstart-typescript.md"><img src="https://img.shields.io/badge/TypeScript-Native%20C%2B%2B%20Transpiler-3178C6?logo=typescript&logoColor=white" alt="Native TypeScript" /></a>
+  <a href="docs/index.md"><img src="https://img.shields.io/badge/Docs-VitePress-646CFF?logo=vitepress&logoColor=white" alt="VitePress Docs" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" /></a>
+</p>
 
-- **100% Godot 3.x API Coverage** — Dynamically exposes every `ClassDB` class (methods, properties, constants, enums), all **27 `Variant` value types**, all **26 Engine singletons**, all `GlobalConstants`, and all ~88 GDScript global built-in functions.
-- **Native Zero-npm TypeScript** — Built-in C++ `TSTranspiler` runs `.ts` / `.mts` directly with 1:1 line-number preservation, full decorator support (`@tool`, `@class_name`, `@icon`, `@export`, `@onready`, `@signal`, `@rpc`, `@rset`), and automatic pre-transpilation on export.
-- **Modern ES Modules** — Native `import` / `export` supporting `"godot"`, `res://`, and relative paths (`./`, `../`) with automatic extension resolution.
-- **Async/Await Signals & Timers** — `to_signal()`, `obj.once()`, `setTimeout`, `setInterval`, `queueMicrotask`, and `console.*`.
-- **Editor Integration** — Dedicated `JSScript` / `TSScript` icons, full syntax highlighting, context-aware VSCode-style autocompletion, live call hints, Ctrl+Click lookup, and `Project → Tools` generators for `godot.d.ts`, `tsconfig.json`, and `jsconfig.json`.
-- **Linux Export Templates** — Both debug and release `x11` export templates ship the QuickJS runtime with zero editor overhead.
+---
 
-## Repository Layout
+## Why GodotJS?
+
+- **100% Godot 3.x API Coverage** — Dynamically binds every `ClassDB` class (methods, properties, constants, enums), all **27 `Variant` types**, all **26 Engine singletons**, all `GlobalConstants`, and all **~88 GDScript global built-in functions**.
+- **Zero npm, Zero Build Step** — Write modern ES2020+ **JavaScript** (`.js`, `.mjs`, `.jsc`) and **TypeScript** (`.ts`, `.mts`) directly inside Godot with no `package.json`, `node_modules`, or external bundler.
+- **Built-in C++ TypeScript Transpiler** — Preserves 1:1 line numbers for stack traces, supports Godot decorators (`@tool`, `@class_name`, `@icon`, `@export`, `@onready`, `@signal`, `@rpc`, `@rset`), and automatically pre-transpiles `.ts`/`.mts` on export.
+- **Native ES Modules & Async Signals** — `import` / `export` from `"godot"`, `res://`, or relative paths. Await signals with `to_signal()` / `obj.once()`, plus `setTimeout`, `setInterval`, `queueMicrotask`, and `console.*`.
+- **Full Editor Integration** — Dedicated `JSScript`/`TSScript` icons, syntax highlighting, context-aware VSCode-style autocomplete, live call hints, Ctrl+Click lookup, and one-click `godot.d.ts`, `tsconfig.json`, and `jsconfig.json` generation.
+- **Export-Ready & Portable** — Pure bytecode interpreter (no JIT required), ideal for desktop and future homebrew/console ports.
+
+## Repository Structure
 
 ```text
-GodotJS/
+godot-js/
 ├── godot-js-engine/  # Git submodule: Godot 3.x engine + QuickJS module (branch: 3.x)
-├── docs/           # Complete English documentation & JS API reference
-├── basic-demo/     # "Star Collector" playable demo (100% JS + TS, zero GDScript)
-├── .gitmodules
-├── .gitignore
+├── basic-demo/       # "Star Collector" playable 2D demo (100% JS + TS, zero GDScript)
+├── docs/             # Human documentation site (VitePress, English)
+├── agent_docs/       # Technical architecture & maintenance docs for AI agents
+├── AGENTS.md         # Onboarding guide & rules for AI coding agents
+├── LICENSE           # MIT License (same as Godot Engine)
 └── README.md
 ```
 
@@ -35,12 +51,6 @@ Additional example projects can be added directly at the repository root alongsi
 git clone --recurse-submodules git@github.com:IsmaCortGtz/godot-js.git
 cd godot-js
 ```
-
-> **Note for contributors / forks:** The `godot-js-engine/` submodule points to [`IsmaCortGtz/godot-js-engine`](https://github.com/IsmaCortGtz/godot-js-engine) on branch `3.x`. To use your own fork:
-> ```bash
-> git submodule set-url godot-js-engine git@github.com:<your-user>/godot-js-engine.git
-> git submodule sync
-> ```
 
 ### 2. Build the Editor and Linux Export Templates
 
@@ -66,40 +76,42 @@ cp bin/godot.x11.opt.64 ~/.local/share/godot/templates/3.7.dev/linux_x11_64_rele
 chmod +x ~/.local/share/godot/templates/3.7.dev/linux_x11_64_*
 ```
 
-See [Installation and Building](docs/getting-started/installation-and-building.md) for prerequisites and details.
-
 ### 3. Open and Run `basic-demo/`
 
 ```bash
-# Open in the Godot Editor
+# Open in the GodotJS Editor
 ./godot-js-engine/bin/godot.x11.opt.tools.64 -e --path basic-demo
 
-# Run directly
+# Play directly
 ./godot-js-engine/bin/godot.x11.opt.tools.64 --path basic-demo
 ```
 
-See [basic-demo/README.md](basic-demo/README.md) for controls, script overview, and export commands.
+### 4. Preview the VitePress Documentation Locally
+
+```bash
+npm --prefix docs install
+npm --prefix docs run docs:dev
+```
 
 ## Documentation
 
-Browse the full documentation starting at **[docs/README.md](docs/README.md)**:
+### For Developers (VitePress Site in `docs/`)
+- **Getting Started:** [Installation & Building](docs/getting-started/installation-and-building.md) · [Quickstart: JavaScript](docs/getting-started/quickstart-javascript.md) · [Quickstart: TypeScript](docs/getting-started/quickstart-typescript.md)
+- **Core Guides:** [GDScript to JS/TS](docs/guides/gdscript-to-js.md) · [Editor & Tooling](docs/guides/editor-and-tooling.md) · [Modules & Interop](docs/guides/modules-and-interoperability.md) · [Async Signals & Timers](docs/guides/async-signals-and-timers.md)
+- **API Reference:** [Overview](docs/api/README.md) · [Variant Types (27)](docs/api/variant-types.md) · [Built-in Functions (~88)](docs/api/builtin-functions.md) · [Engine Singletons (26)](docs/api/engine-singletons.md) · [Core & Scene Classes](docs/api/core-and-scene-classes.md) · [Global Constants](docs/api/global-constants.md) · [Runtime Helpers & Decorators](docs/api/js-runtime-and-decorators.md)
 
-### Getting Started
-- [Installation and Building](docs/getting-started/installation-and-building.md)
-- [Quickstart: JavaScript](docs/getting-started/quickstart-javascript.md)
-- [Quickstart: TypeScript](docs/getting-started/quickstart-typescript.md)
+### For AI Agents & Engine Contributors
+- [AGENTS.md](AGENTS.md) — Concise agent onboarding and repository rules
+- [Engine Architecture](agent_docs/engine-architecture.md) · [Platforms & Homebrew Porting](agent_docs/platforms-and-homebrew.md) · [Integrating Scripting Languages](agent_docs/integrating-scripting-languages.md) · [JS/TS Module Maintenance](agent_docs/js-ts-module-maintenance.md) · [Backporting 3.x → 3.0–3.6](agent_docs/backporting-3x-branches.md)
 
-### Core Guides
-- [GDScript to JavaScript / TypeScript](docs/guides/gdscript-to-js.md)
-- [Editor, Autocomplete, and Tooling](docs/guides/editor-and-tooling.md)
-- [Modules, Autoloads, and Interoperability](docs/guides/modules-and-interoperability.md)
-- [Async Signals, Timers, and Memory Management](docs/guides/async-signals-and-timers.md)
+## Useful Links
 
-### Complete API Reference
-- [API Reference Overview](docs/api/README.md)
-- [Variant Types (All 27 Types)](docs/api/variant-types.md)
-- [Built-in Functions (All Global Functions)](docs/api/builtin-functions.md)
-- [Engine Singletons (All 26 Singletons)](docs/api/engine-singletons.md)
-- [Core and Scene Classes](docs/api/core-and-scene-classes.md)
-- [Global Constants and Enums](docs/api/global-constants.md)
-- [JS/TS Runtime Helpers and Decorators](docs/api/js-runtime-and-decorators.md)
+- **Engine Submodule Repo:** [IsmaCortGtz/godot-js-engine](https://github.com/IsmaCortGtz/godot-js-engine) (branch `3.x`)
+- **Official Godot 3.6 Documentation:** [docs.godotengine.org/en/3.6](https://docs.godotengine.org/en/3.6/)
+- **QuickJS-ng Runtime:** [github.com/quickjs-ng/quickjs](https://github.com/quickjs-ng/quickjs)
+- **Playable Demo:** [`basic-demo/`](basic-demo/README.md)
+- **Issues & Feedback:** [GitHub Issues](https://github.com/IsmaCortGtz/godot-js/issues)
+
+## License
+
+GodotJS is released under the **MIT License**, the same license as Godot Engine. See [`LICENSE`](LICENSE) for details.

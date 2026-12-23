@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="GodotJS Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#478CBF"/>
+      <stop offset="100%" stop-color="#2B5B84"/>
+    </linearGradient>
+    <linearGradient id="jsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Stylized Godot-inspired rounded gear/robot head -->
+  <g fill="url(#bgGrad)">
+    <!-- Top lugs -->
+    <rect x="64" y="28" width="26" height="32" rx="8"/>
+    <rect x="115" y="22" width="26" height="32" rx="8"/>
+    <rect x="166" y="28" width="26" height="32" rx="8"/>
+    <!-- Side ears -->
+    <rect x="18" y="96" width="28" height="44" rx="10"/>
+    <rect x="210" y="96" width="28" height="44" rx="10"/>
+    <!-- Main head body -->
+    <rect x="38" y="48" width="180" height="164" rx="44"/>
+  </g>
+
+  <!-- Subtle inner highlight -->
+  <rect x="46" y="56" width="164" height="148" rx="38" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Eyes -->
+  <circle cx="90" cy="116" r="22" fill="#FFFFFF"/>
+  <circle cx="166" cy="116" r="22" fill="#FFFFFF"/>
+  <circle cx="92" cy="116" r="12" fill="#1E293B"/>
+  <circle cx="164" cy="116" r="12" fill="#1E293B"/>
+  <circle cx="96" cy="111" r="4" fill="#FFFFFF"/>
+  <circle cx="168" cy="111" r="4" fill="#FFFFFF"/>
+
+  <!-- Nose bridge -->
+  <rect x="121" y="128" width="14" height="22" rx="7" fill="#FFFFFF" fill-opacity="0.88"/>
+
+  <!-- Lower jaw / smile curve -->
+  <path d="M74 166 Q128 194 182 166" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- JavaScript Gold Badge -->
+  <g transform="translate(154, 154)">
+    <rect x="0" y="0" width="88" height="88" rx="20" fill="#1E293B"/>
+    <rect x="5" y="5" width="78" height="78" rx="16" fill="url(#jsGrad)"/>
+    <text x="44" y="62" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="900" font-size="44" fill="#1E293B" letter-spacing="-2">JS</text>
+  </g>
+</svg>

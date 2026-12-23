@@ -208,5 +208,5 @@ export default class Cutscene extends Node {
 ## Next Steps
 
 - Try [Quickstart: TypeScript](quickstart-typescript.md) for native `.ts` scripts with decorators.
-- Explore the playable [`basic-demo/`](../../basic-demo/README.md) project.
+- Explore the playable [`basic-demo/`](https://github.com/IsmaCortGtz/godot-js/tree/main/basic-demo) project.
 - Browse the [API Reference](../api/README.md).
