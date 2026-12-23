@@ -1,0 +1,367 @@
+name: Build Editor
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_branch:
+        description: "Engine branch in IsmaCortGtz/godot-js-engine to build"
+        type: choice
+        default: "3.x"
+        options:
+          - "3.x"
+          - "3.6"
+          - "3.5"
+          - "3.4"
+          - "3.3"
+          - "3.2"
+          - "3.1"
+          - "3.0"
+      build_linux:
+        description: "Build Linux x86_64 editor"
+        type: boolean
+        default: true
+      build_windows:
+        description: "Build Windows x86_64 editor"
+        type: boolean
+        default: true
+      build_macos:
+        description: "Build macOS editor (universal on 3.2+, x86_64 on 3.0-3.1)"
+        type: boolean
+        default: true
+      release_tag:
+        description: "Optional custom/existing release tag (leave empty to auto-generate <major>.<minor>.<patch>-<build>, e.g. 3.6.3-1)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  ENGINE_REPO: "IsmaCortGtz/godot-js-engine"
+  SCONS_COMMON_FLAGS: "debug_symbols=no warnings=no"
+
+jobs:
+  prepare:
+    name: Inspect engine version (${{ inputs.engine_branch }})
+    runs-on: ubuntu-latest
+    outputs:
+      godot_semver: ${{ steps.version.outputs.godot_semver }}
+      version_number: ${{ steps.version.outputs.version_number }}
+      version_full_config: ${{ steps.version.outputs.version_full_config }}
+      engine_sha: ${{ steps.version.outputs.engine_sha }}
+      supports_osx_arm64: ${{ steps.version.outputs.supports_osx_arm64 }}
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Parse engine version.py
+        id: version
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import os, subprocess
+
+          ns = {}
+          with open("engine/version.py", "r", encoding="utf-8") as f:
+              exec(f.read(), ns)
+
+          major = int(ns["major"])
+          minor = int(ns["minor"])
+          patch = int(ns["patch"])
+          status = str(ns.get("status", "dev"))
+          module_config = str(ns.get("module_config", ""))
+
+          godot_semver = f"{major}.{minor}.{patch}"
+          version_number = f"{major}.{minor}" if patch == 0 else f"{major}.{minor}.{patch}"
+          version_full_config = f"{version_number}.{status}" + (f".{module_config}" if module_config else "")
+          engine_sha = subprocess.check_output(["git", "-C", "engine", "rev-parse", "--short", "HEAD"]).decode().strip()
+          supports_osx_arm64 = "true" if minor >= 2 else "false"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"godot_semver={godot_semver}\n")
+              out.write(f"version_number={version_number}\n")
+              out.write(f"version_full_config={version_full_config}\n")
+              out.write(f"engine_sha={engine_sha}\n")
+              out.write(f"supports_osx_arm64={supports_osx_arm64}\n")
+
+          print(f"godot_semver={godot_semver}")
+          print(f"version_number={version_number}")
+          print(f"version_full_config={version_full_config}")
+          print(f"engine_sha={engine_sha}")
+          print(f"supports_osx_arm64={supports_osx_arm64}")
+          EOF
+
+  build-linux:
+    name: Linux x86_64 Editor
+    needs: prepare
+    if: ${{ inputs.build_linux }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Install Linux build dependencies
+        shell: bash
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/{azure,microsoft}*
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential pkg-config libx11-dev libxcursor-dev libxinerama-dev \
+            libgl1-mesa-dev libglu-dev libasound2-dev libpulse-dev libdbus-1-dev \
+            libudev-dev libxi-dev libxrandr-dev yasm xvfb wget unzip zip \
+            libspeechd-dev speech-dispatcher
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile Linux editor
+        working-directory: engine
+        run: |
+          scons platform=x11 target=release_debug tools=yes bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j$(nproc)
+          ls -lh bin/
+
+      - name: Run JS/TS automated test suite
+        working-directory: engine
+        run: |
+          chmod +x bin/godot.x11.opt.tools.64
+          AUDIO_ARGS=""
+          if [ "${{ inputs.engine_branch }}" != "3.0" ]; then
+            AUDIO_ARGS="--audio-driver Dummy"
+          fi
+          xvfb-run -a ./bin/godot.x11.opt.tools.64 --no-window ${AUDIO_ARGS} --path modules/javascript/tests
+
+      - name: Package Linux editor
+        shell: bash
+        run: |
+          VERSION="${{ needs.prepare.outputs.version_full_config }}"
+          BIN_NAME="GodotJS_v${VERSION}_x11.64"
+          mkdir -p out
+          cp engine/bin/godot.x11.opt.tools.64 "out/${BIN_NAME}"
+          strip "out/${BIN_NAME}"
+          chmod +x "out/${BIN_NAME}"
+          (cd out && zip -9 "${BIN_NAME}.zip" "${BIN_NAME}")
+          rm "out/${BIN_NAME}"
+          ls -lh out/
+
+      - name: Upload Linux editor artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-linux
+          path: out/*.zip
+          if-no-files-found: error
+
+  build-windows:
+    name: Windows x86_64 Editor
+    needs: prepare
+    if: ${{ inputs.build_windows }}
+    runs-on: windows-latest
+    env:
+      SCONS_CACHE_MSVC_CONFIG: true
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile Windows editor
+        working-directory: engine
+        shell: pwsh
+        run: |
+          scons platform=windows target=release_debug tools=yes bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j$env:NUMBER_OF_PROCESSORS
+          Get-ChildItem bin/
+
+      - name: Package Windows editor
+        shell: pwsh
+        run: |
+          $version = "${{ needs.prepare.outputs.version_full_config }}"
+          $binName = "GodotJS_v${version}_win64.exe"
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item "engine/bin/godot.windows.opt.tools.64.exe" "out/${binName}"
+          Compress-Archive -Path "out/${binName}" -DestinationPath "out/${binName}.zip" -CompressionLevel Optimal
+          Remove-Item "out/${binName}"
+          Get-ChildItem out/
+
+      - name: Upload Windows editor artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-windows
+          path: out/*.zip
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS Editor
+    needs: prepare
+    if: ${{ inputs.build_macos }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile macOS editor
+        working-directory: engine
+        shell: bash
+        run: |
+          NCPU=$(sysctl -n hw.ncpu)
+          if [ "${{ needs.prepare.outputs.supports_osx_arm64 }}" = "true" ]; then
+            scons platform=osx target=release_debug tools=yes arch=x86_64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            scons platform=osx target=release_debug tools=yes arch=arm64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            lipo -create bin/godot.osx.opt.tools.64 bin/godot.osx.opt.tools.arm64 -output bin/godot.osx.opt.tools.universal
+            strip bin/godot.osx.opt.tools.universal
+          else
+            scons platform=osx target=release_debug tools=yes bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            strip bin/godot.osx.opt.tools.64
+          fi
+          ls -lh bin/
+
+      - name: Package macOS editor (.app)
+        shell: bash
+        run: |
+          VERSION="${{ needs.prepare.outputs.version_full_config }}"
+          mkdir -p out/GodotJS.app
+          cp -r engine/misc/dist/osx_tools.app/* out/GodotJS.app/
+          mkdir -p out/GodotJS.app/Contents/MacOS
+          if [ "${{ needs.prepare.outputs.supports_osx_arm64 }}" = "true" ]; then
+            cp engine/bin/godot.osx.opt.tools.universal out/GodotJS.app/Contents/MacOS/Godot
+            ZIP_NAME="GodotJS_v${VERSION}_osx.universal.zip"
+          else
+            cp engine/bin/godot.osx.opt.tools.64 out/GodotJS.app/Contents/MacOS/Godot
+            ZIP_NAME="GodotJS_v${VERSION}_osx.64.zip"
+          fi
+          chmod +x out/GodotJS.app/Contents/MacOS/Godot
+          (cd out && zip -r -9 "${ZIP_NAME}" GodotJS.app)
+          rm -rf out/GodotJS.app
+          ls -lh out/
+
+      - name: Upload macOS editor artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-macos
+          path: out/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish Editor GitHub Release
+    needs: [prepare, build-linux, build-windows, build-macos]
+    if: always() && needs.prepare.result == 'success' && (needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success') && needs.build-linux.result != 'failure' && needs.build-windows.result != 'failure' && needs.build-macos.result != 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Compute checksums
+        working-directory: artifacts
+        run: |
+          ls -lh
+          sha512sum *.zip > SHA512-SUMS.txt
+          cat SHA512-SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GODOT_SEMVER: ${{ needs.prepare.outputs.godot_semver }}
+          VERSION_FULL_CONFIG: ${{ needs.prepare.outputs.version_full_config }}
+          ENGINE_BRANCH: ${{ inputs.engine_branch }}
+          ENGINE_SHA: ${{ needs.prepare.outputs.engine_sha }}
+          CUSTOM_TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILES=(artifacts/*.zip artifacts/SHA512-SUMS.txt)
+
+          NOTES="$(cat <<EOF
+          ## GodotJS Editor — \`${VERSION_FULL_CONFIG}\` (branch \`${ENGINE_BRANCH}\`)
+
+          - **Engine repo:** [\`IsmaCortGtz/godot-js-engine@${ENGINE_SHA}\`](https://github.com/IsmaCortGtz/godot-js-engine/commit/${ENGINE_SHA})
+          - **Engine branch:** \`${ENGINE_BRANCH}\`
+          - **Godot version string (\`VERSION_FULL_CONFIG\`):** \`${VERSION_FULL_CONFIG}\`
+          - **Runtime:** QuickJS-ng v0.18.0 (zero-npm JavaScript & TypeScript)
+
+          ### Export Templates
+          Download the matching \`.tpz\` archive from the Export Templates release for \`${VERSION_FULL_CONFIG}\` and install it via **Editor → Manage Export Templates → Install from File**.
+          EOF
+          )"
+
+          if [ -n "${CUSTOM_TAG}" ]; then
+            TAG="${CUSTOM_TAG}"
+            if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+              echo "Uploading assets to existing release ${TAG}..."
+              gh release upload "${TAG}" "${FILES[@]}" --clobber --repo "${REPO}"
+            else
+              echo "Creating release ${TAG}..."
+              gh release create "${TAG}" "${FILES[@]}" \
+                --repo "${REPO}" \
+                --title "GodotJS Editor ${VERSION_FULL_CONFIG} (${TAG})" \
+                --notes "${NOTES}"
+            fi
+          else
+            MAX_BUILD=$(git ls-remote --tags "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "refs/tags/${GODOT_SEMVER}-*" \
+              | awk '{print $2}' \
+              | sed "s|refs/tags/${GODOT_SEMVER}-||" \
+              | grep -E '^[0-9]+$' \
+              | sort -n \
+              | tail -n 1 || true)
+            NEXT_BUILD=$(( ${MAX_BUILD:-0} + 1 ))
+
+            CREATED=0
+            for attempt in 1 2 3 4 5; do
+              TAG="${GODOT_SEMVER}-${NEXT_BUILD}"
+              echo "Attempt ${attempt}: creating release ${TAG}..."
+              if gh release create "${TAG}" "${FILES[@]}" \
+                --repo "${REPO}" \
+                --title "GodotJS Editor ${VERSION_FULL_CONFIG} (${TAG})" \
+                --notes "${NOTES}"; then
+                CREATED=1
+                break
+              fi
+              NEXT_BUILD=$(( NEXT_BUILD + 1 ))
+            done
+
+            if [ "${CREATED}" -ne 1 ]; then
+              echo "Failed to create release after 5 attempts." >&2
+              exit 1
+            fi
+          fi
+
+          echo "Published release tag: ${TAG}"

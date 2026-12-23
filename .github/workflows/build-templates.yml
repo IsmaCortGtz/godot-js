@@ -1,0 +1,517 @@
+name: Build Export Templates
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_branch:
+        description: "Engine branch in IsmaCortGtz/godot-js-engine to build"
+        type: choice
+        default: "3.x"
+        options:
+          - "3.x"
+          - "3.6"
+          - "3.5"
+          - "3.4"
+          - "3.3"
+          - "3.2"
+          - "3.1"
+          - "3.0"
+      build_linux:
+        description: "Build Linux x86_64 templates (debug + release)"
+        type: boolean
+        default: true
+      build_windows:
+        description: "Build Windows x86_64 templates (debug + release)"
+        type: boolean
+        default: true
+      build_macos:
+        description: "Build macOS templates (debug + release; universal on 3.2+)"
+        type: boolean
+        default: true
+      build_web:
+        description: "Build HTML5/WebAssembly templates (debug + release)"
+        type: boolean
+        default: true
+      build_android:
+        description: "Build Android templates (armv7 + arm64v8; best supported on 3.5+ / 3.x)"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Optional custom/existing release tag (leave empty to auto-generate <major>.<minor>.<patch>-<build>, e.g. 3.6.3-1)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  ENGINE_REPO: "IsmaCortGtz/godot-js-engine"
+  SCONS_COMMON_FLAGS: "debug_symbols=no warnings=no"
+  EM_VERSION: "3.1.39"
+
+jobs:
+  prepare:
+    name: Inspect engine version (${{ inputs.engine_branch }})
+    runs-on: ubuntu-latest
+    outputs:
+      godot_semver: ${{ steps.version.outputs.godot_semver }}
+      version_number: ${{ steps.version.outputs.version_number }}
+      version_full_config: ${{ steps.version.outputs.version_full_config }}
+      engine_sha: ${{ steps.version.outputs.engine_sha }}
+      supports_osx_arm64: ${{ steps.version.outputs.supports_osx_arm64 }}
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Parse engine version.py
+        id: version
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import os, subprocess
+
+          ns = {}
+          with open("engine/version.py", "r", encoding="utf-8") as f:
+              exec(f.read(), ns)
+
+          major = int(ns["major"])
+          minor = int(ns["minor"])
+          patch = int(ns["patch"])
+          status = str(ns.get("status", "dev"))
+          module_config = str(ns.get("module_config", ""))
+
+          godot_semver = f"{major}.{minor}.{patch}"
+          version_number = f"{major}.{minor}" if patch == 0 else f"{major}.{minor}.{patch}"
+          version_full_config = f"{version_number}.{status}" + (f".{module_config}" if module_config else "")
+          engine_sha = subprocess.check_output(["git", "-C", "engine", "rev-parse", "--short", "HEAD"]).decode().strip()
+          supports_osx_arm64 = "true" if minor >= 2 else "false"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"godot_semver={godot_semver}\n")
+              out.write(f"version_number={version_number}\n")
+              out.write(f"version_full_config={version_full_config}\n")
+              out.write(f"engine_sha={engine_sha}\n")
+              out.write(f"supports_osx_arm64={supports_osx_arm64}\n")
+
+          print(f"godot_semver={godot_semver}")
+          print(f"version_number={version_number}")
+          print(f"version_full_config={version_full_config}")
+          print(f"engine_sha={engine_sha}")
+          print(f"supports_osx_arm64={supports_osx_arm64}")
+          EOF
+
+  build-linux-templates:
+    name: Linux x86_64 Templates
+    needs: prepare
+    if: ${{ inputs.build_linux }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Install Linux build dependencies
+        shell: bash
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/{azure,microsoft}*
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential pkg-config libx11-dev libxcursor-dev libxinerama-dev \
+            libgl1-mesa-dev libglu-dev libasound2-dev libpulse-dev libdbus-1-dev \
+            libudev-dev libxi-dev libxrandr-dev yasm xvfb wget unzip zip \
+            libspeechd-dev speech-dispatcher
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile Linux debug & release templates
+        working-directory: engine
+        run: |
+          NCPU=$(nproc)
+          scons platform=x11 target=release_debug tools=no bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          scons platform=x11 target=release tools=no bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          ls -lh bin/
+
+      - name: Run JS/TS automated test suite on templates
+        working-directory: engine
+        run: |
+          chmod +x bin/godot.x11.opt.debug.64 bin/godot.x11.opt.64
+          AUDIO_ARGS=""
+          if [ "${{ inputs.engine_branch }}" != "3.0" ]; then
+            AUDIO_ARGS="--audio-driver Dummy"
+          fi
+          xvfb-run -a ./bin/godot.x11.opt.debug.64 --no-window ${AUDIO_ARGS} --path modules/javascript/tests
+          xvfb-run -a ./bin/godot.x11.opt.64 --no-window ${AUDIO_ARGS} --path modules/javascript/tests
+
+      - name: Stage Linux templates
+        shell: bash
+        run: |
+          mkdir -p out
+          cp engine/bin/godot.x11.opt.debug.64 out/linux_x11_64_debug
+          cp engine/bin/godot.x11.opt.64 out/linux_x11_64_release
+          strip out/linux_x11_64_debug out/linux_x11_64_release
+          chmod +x out/linux_x11_64_debug out/linux_x11_64_release
+          ls -lh out/
+
+      - name: Upload Linux templates artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: templates-linux
+          path: out/*
+          if-no-files-found: error
+
+  build-windows-templates:
+    name: Windows x86_64 Templates
+    needs: prepare
+    if: ${{ inputs.build_windows }}
+    runs-on: windows-latest
+    env:
+      SCONS_CACHE_MSVC_CONFIG: true
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile Windows debug & release templates
+        working-directory: engine
+        shell: pwsh
+        run: |
+          $jobs = $env:NUMBER_OF_PROCESSORS
+          scons platform=windows target=release_debug tools=no bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j$jobs
+          scons platform=windows target=release tools=no bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j$jobs
+          Get-ChildItem bin/
+
+      - name: Stage Windows templates
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item engine/bin/godot.windows.opt.debug.64.exe out/windows_64_debug.exe
+          Copy-Item engine/bin/godot.windows.opt.64.exe out/windows_64_release.exe
+          Get-ChildItem out/
+
+      - name: Upload Windows templates artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: templates-windows
+          path: out/*
+          if-no-files-found: error
+
+  build-macos-templates:
+    name: macOS Templates
+    needs: prepare
+    if: ${{ inputs.build_macos }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile macOS debug & release templates
+        working-directory: engine
+        shell: bash
+        run: |
+          NCPU=$(sysctl -n hw.ncpu)
+          if [ "${{ needs.prepare.outputs.supports_osx_arm64 }}" = "true" ]; then
+            scons platform=osx target=release_debug tools=no arch=x86_64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            scons platform=osx target=release_debug tools=no arch=arm64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            lipo -create bin/godot.osx.opt.debug.64 bin/godot.osx.opt.debug.arm64 -output bin/godot_osx_debug.64
+
+            scons platform=osx target=release tools=no arch=x86_64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            scons platform=osx target=release tools=no arch=arm64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            lipo -create bin/godot.osx.opt.64 bin/godot.osx.opt.arm64 -output bin/godot_osx_release.64
+          else
+            scons platform=osx target=release_debug tools=no bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            cp bin/godot.osx.opt.debug.64 bin/godot_osx_debug.64
+
+            scons platform=osx target=release tools=no bits=64 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+            cp bin/godot.osx.opt.64 bin/godot_osx_release.64
+          fi
+          strip bin/godot_osx_debug.64 bin/godot_osx_release.64
+          ls -lh bin/
+
+      - name: Package osx.zip
+        shell: bash
+        run: |
+          mkdir -p out stage/osx_template.app
+          cp -r engine/misc/dist/osx_template.app/* stage/osx_template.app/
+          mkdir -p stage/osx_template.app/Contents/MacOS
+          cp engine/bin/godot_osx_debug.64 stage/osx_template.app/Contents/MacOS/godot_osx_debug.64
+          cp engine/bin/godot_osx_release.64 stage/osx_template.app/Contents/MacOS/godot_osx_release.64
+          chmod +x stage/osx_template.app/Contents/MacOS/godot_osx_debug.64
+          chmod +x stage/osx_template.app/Contents/MacOS/godot_osx_release.64
+          (cd stage && zip -r -9 ../out/osx.zip osx_template.app)
+          ls -lh out/
+
+      - name: Upload macOS templates artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: templates-macos
+          path: out/osx.zip
+          if-no-files-found: error
+
+  build-web-templates:
+    name: Web (HTML5/WASM) Templates
+    needs: prepare
+    if: ${{ inputs.build_web }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EM_VERSION }}
+          no-cache: true
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile Web debug & release templates
+        working-directory: engine
+        run: |
+          NCPU=$(nproc)
+          scons platform=javascript target=release_debug tools=no ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          scons platform=javascript target=release tools=no ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          ls -lh bin/
+
+      - name: Stage Web templates
+        shell: bash
+        run: |
+          mkdir -p out
+          cp engine/bin/godot.javascript.opt.debug.zip out/webassembly_debug.zip
+          cp engine/bin/godot.javascript.opt.zip out/webassembly_release.zip
+          ls -lh out/
+
+      - name: Upload Web templates artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: templates-web
+          path: out/*.zip
+          if-no-files-found: error
+
+  build-android-templates:
+    name: Android Templates
+    needs: prepare
+    if: ${{ inputs.build_android }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout engine (${{ inputs.engine_branch }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ inputs.engine_branch }}
+          fetch-depth: 1
+          path: engine
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SCons
+        run: python -m pip install scons==4.7.0
+
+      - name: Compile Android native libraries (armv7 & arm64v8)
+        working-directory: engine
+        run: |
+          NCPU=$(nproc)
+          scons platform=android target=release_debug tools=no android_arch=armv7 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          scons platform=android target=release_debug tools=no android_arch=arm64v8 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          scons platform=android target=release tools=no android_arch=armv7 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          scons platform=android target=release tools=no android_arch=arm64v8 ${{ env.SCONS_COMMON_FLAGS }} -j${NCPU}
+          cd platform/android/java
+          ./gradlew generateGodotTemplates
+          cd ../../..
+          ls -lh bin/
+
+      - name: Stage Android templates
+        shell: bash
+        run: |
+          mkdir -p out
+          cp engine/bin/android_debug.apk out/android_debug.apk
+          cp engine/bin/android_release.apk out/android_release.apk
+          cp engine/bin/android_source.zip out/android_source.zip
+          ls -lh out/
+
+      - name: Upload Android templates artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: templates-android
+          path: out/*
+          if-no-files-found: error
+
+  package-and-release:
+    name: Package .tpz & Publish Release
+    needs:
+      - prepare
+      - build-linux-templates
+      - build-windows-templates
+      - build-macos-templates
+      - build-web-templates
+      - build-android-templates
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      (needs.build-linux-templates.result == 'success' ||
+       needs.build-windows-templates.result == 'success' ||
+       needs.build-macos-templates.result == 'success' ||
+       needs.build-web-templates.result == 'success' ||
+       needs.build-android-templates.result == 'success') &&
+      needs.build-linux-templates.result != 'failure' &&
+      needs.build-windows-templates.result != 'failure' &&
+      needs.build-macos-templates.result != 'failure' &&
+      needs.build-web-templates.result != 'failure' &&
+      needs.build-android-templates.result != 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all template artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: templates
+          merge-multiple: true
+
+      - name: Build .tpz archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version_full_config }}"
+          TPZ_NAME="GodotJS_v${VERSION}_export_templates.tpz"
+
+          # Godot's ExportTemplateManager requires templates/version.txt inside the .tpz ZIP archive
+          printf "%s\n" "${VERSION}" > templates/version.txt
+
+          # Preserve executable bits for Linux binaries inside the zip
+          chmod +x templates/linux_x11_64_* 2>/dev/null || true
+
+          mkdir -p release_out
+          zip -r -9 "release_out/${TPZ_NAME}" templates/
+          echo "=== .tpz contents ==="
+          unzip -l "release_out/${TPZ_NAME}"
+
+          (cd release_out && sha512sum "${TPZ_NAME}" > SHA512-SUMS.txt && cat SHA512-SUMS.txt)
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GODOT_SEMVER: ${{ needs.prepare.outputs.godot_semver }}
+          VERSION_FULL_CONFIG: ${{ needs.prepare.outputs.version_full_config }}
+          ENGINE_BRANCH: ${{ inputs.engine_branch }}
+          ENGINE_SHA: ${{ needs.prepare.outputs.engine_sha }}
+          CUSTOM_TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILES=(release_out/*.tpz release_out/SHA512-SUMS.txt)
+
+          NOTES="$(cat <<EOF
+          ## GodotJS Export Templates — \`${VERSION_FULL_CONFIG}\` (branch \`${ENGINE_BRANCH}\`)
+
+          - **Engine repo:** [\`IsmaCortGtz/godot-js-engine@${ENGINE_SHA}\`](https://github.com/IsmaCortGtz/godot-js-engine/commit/${ENGINE_SHA})
+          - **Engine branch:** \`${ENGINE_BRANCH}\`
+          - **\`templates/version.txt\`:** \`${VERSION_FULL_CONFIG}\`
+          - **Runtime:** QuickJS-ng v0.18.0 (zero-npm JavaScript & TypeScript)
+
+          ### How to Install
+          1. Download \`GodotJS_v${VERSION_FULL_CONFIG}_export_templates.tpz\`.
+          2. Open the matching GodotJS Editor.
+          3. Go to **Editor → Manage Export Templates… → Install from File** and select the downloaded \`.tpz\` file.
+
+          > **Note:** Stock Godot 3.x's built-in mirror list only queries \`https://godotengine.org/mirrorlist/<version>.json\`, so custom GitHub Release URLs cannot be added directly to the editor's mirror dropdown. Use **Install from File** instead.
+          EOF
+          )"
+
+          if [ -n "${CUSTOM_TAG}" ]; then
+            TAG="${CUSTOM_TAG}"
+            if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+              echo "Uploading assets to existing release ${TAG}..."
+              gh release upload "${TAG}" "${FILES[@]}" --clobber --repo "${REPO}"
+            else
+              echo "Creating release ${TAG}..."
+              gh release create "${TAG}" "${FILES[@]}" \
+                --repo "${REPO}" \
+                --title "GodotJS Export Templates ${VERSION_FULL_CONFIG} (${TAG})" \
+                --notes "${NOTES}"
+            fi
+          else
+            MAX_BUILD=$(git ls-remote --tags "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "refs/tags/${GODOT_SEMVER}-*" \
+              | awk '{print $2}' \
+              | sed "s|refs/tags/${GODOT_SEMVER}-||" \
+              | grep -E '^[0-9]+$' \
+              | sort -n \
+              | tail -n 1 || true)
+            NEXT_BUILD=$(( ${MAX_BUILD:-0} + 1 ))
+
+            CREATED=0
+            for attempt in 1 2 3 4 5; do
+              TAG="${GODOT_SEMVER}-${NEXT_BUILD}"
+              echo "Attempt ${attempt}: creating release ${TAG}..."
+              if gh release create "${TAG}" "${FILES[@]}" \
+                --repo "${REPO}" \
+                --title "GodotJS Export Templates ${VERSION_FULL_CONFIG} (${TAG})" \
+                --notes "${NOTES}"; then
+                CREATED=1
+                break
+              fi
+              NEXT_BUILD=$(( NEXT_BUILD + 1 ))
+            done
+
+            if [ "${CREATED}" -ne 1 ]; then
+              echo "Failed to create release after 5 attempts." >&2
+              exit 1
+            fi
+          fi
+
+          echo "Published release tag: ${TAG}"

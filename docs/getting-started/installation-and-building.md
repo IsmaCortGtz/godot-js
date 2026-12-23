@@ -8,6 +8,42 @@ For general Godot 3.x X11 build dependencies, see the official [Godot 3.6 Compil
 
 ---
 
+## Downloading Prebuilt Releases
+
+Prebuilt **GodotJS Editors** and **Export Templates (`.tpz`)** are published on [GitHub Releases](https://github.com/IsmaCortGtz/godot-js/releases) using the tag format `<major>.<minor>.<patch>-<build>` (for example, `3.6.3-1`, `3.6.3-2`, or `3.7.0-1`).
+
+### Supported Engine Branches
+
+The `3.6`–`3.0` branches in [`IsmaCortGtz/godot-js-engine`](https://github.com/IsmaCortGtz/godot-js-engine) are based directly on Godot's latest official `*-stable` tags, while `3.x` tracks `3.7.dev`:
+
+| Branch | Base Godot Version | `VERSION_FULL_CONFIG` |
+|---|---|---|
+| `3.x` | `3.7.dev` | `3.7.dev` |
+| `3.6` | `3.6.3-stable` | `3.6.3.stable` |
+| `3.5` | `3.5.3-stable` | `3.5.3.stable` |
+| `3.4` | `3.4.5-stable` | `3.4.5.stable` |
+| `3.3` | `3.3.4-stable` | `3.3.4.stable` |
+| `3.2` | `3.2.3-stable` | `3.2.3.stable` |
+| `3.1` | `3.1.2-stable` | `3.1.2.stable` |
+| `3.0` | `3.0.6-stable` | `3.0.6.stable` |
+
+### Installing Export Templates from a `.tpz` Archive
+
+1. Download `GodotJS_v<version>_export_templates.tpz` matching your editor version from [GitHub Releases](https://github.com/IsmaCortGtz/godot-js/releases).
+2. Open the GodotJS Editor.
+3. Navigate to **Editor → Manage Export Templates… → Install from File** and select the downloaded `.tpz`.
+
+> **Note:** Stock Godot 3.x only fetches download mirrors from `https://godotengine.org/mirrorlist/<version>.json`, so GitHub Release URLs cannot be added directly to the mirror dropdown. Always use **Install from File**.
+
+### Building with GitHub Actions
+
+Run either workflow from the **Actions** tab of `IsmaCortGtz/godot-js` and pick the target `engine_branch` (`3.x`, `3.6`–`3.0`):
+
+- **Build Editor** (`.github/workflows/build-editor.yml`) — Compiles Linux, Windows, and macOS editors, runs the JS/TS test suite on Linux, and publishes a release with `SHA512-SUMS.txt`.
+- **Build Export Templates** (`.github/workflows/build-templates.yml`) — Compiles debug + release templates (Linux, Windows, macOS, Web/HTML5, and optional Android), packages them into a `.tpz` archive containing `templates/version.txt`, and publishes a release.
+
+---
+
 ## Prerequisites
 
 - **Compiler:** `gcc`/`g++` or `clang`
